@@ -14,7 +14,7 @@ ENV DB_PATH=/app/data/crt_challenge.db
 WORKDIR /app
 COPY server ./server
 COPY public ./public
-COPY .env.example ./.env.example
+
 RUN mkdir -p /app/data
 
 EXPOSE 3000
