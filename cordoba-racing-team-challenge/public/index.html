@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#109339">
+  <title>Córdoba Racing Team Challenge</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="assets/images/logo-crt.png">
+  <link rel="stylesheet" href="css/styles.css?v=5">
+</head>
+<body>
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Aviso obligatorio de orientación horizontal en móviles y tabletas -->
+  <div id="orientation-lock-overlay" class="orientation-overlay hidden" role="dialog" aria-live="polite">
+    <div class="orientation-card">
+      <div class="rotate-icon" aria-hidden="true">📱↻</div>
+      <h2>Gira tu dispositivo</h2>
+      <p>Para jugar a <strong>Córdoba Racing Team Challenge</strong> coloca el móvil o la tableta en orientación horizontal.</p>
+    </div>
+  </div>
+
+  <!-- 1. PANTALLA INICIAL -->
+  <main id="screen-home" class="screen screen-home">
+    <div class="home-card">
+      <div class="home-topbar">
+        <button type="button" class="btn btn-sound" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+
+      <img src="assets/images/logo-crt.png" alt="Logotipo de Córdoba Racing Team - Universidad de Córdoba" class="crt-logo">
+
+      <h1 class="game-title">Córdoba Racing Team Challenge</h1>
+      <p class="game-subtitle">Domina el circuito. Marca el mejor tiempo.</p>
+
+      <div class="home-actions">
+        <button type="button" id="btn-open-create" class="btn btn-primary btn-lg">Crear sala</button>
+        <button type="button" id="btn-open-join" class="btn btn-secondary btn-lg">Unirse a una sala</button>
+      </div>
+
+      <div class="home-extras">
+        <section class="daily-podium-box" aria-labelledby="daily-podium-heading">
+          <div class="daily-header">
+            <h2 id="daily-podium-heading">Podio diario</h2>
+            <span id="daily-podium-date" class="daily-date">Reinicio 00:00 (Europe/Madrid)</span>
+          </div>
+          <div id="home-daily-podium-list" class="daily-list">
+            <p class="daily-empty">Cargando tiempos de hoy...</p>
+          </div>
+        </section>
+
+        <div class="local-entry-box">
+          <button type="button" id="btn-open-local" class="btn btn-ghost btn-block">
+            Modo local sin conexión (3 jugadores en un ordenador)
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 2. CREAR SALA -->
+  <section id="screen-create" class="screen screen-centered hidden">
+    <div class="panel-card">
+      <div class="panel-header">
+        <h2>Crear sala</h2>
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+      <p class="panel-desc">Se generará un código corto único para 3 jugadores. Tú conducirás el primer monoplaza (Verde CRT).</p>
+      <form id="form-create-room" novalidate>
+        <label class="field-label" for="input-create-nick">Apodo temporal</label>
+        <input id="input-create-nick" type="text" maxlength="16" autocomplete="off" placeholder="Ej. PilotoUCO" required>
+        <p id="create-error" class="form-error hidden" role="alert"></p>
+        <div class="panel-actions">
+          <button type="button" class="btn btn-ghost" data-back-home>Volver</button>
+          <button type="submit" id="btn-submit-create" class="btn btn-primary">Generar sala y entrar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 3. UNIRSE A SALA -->
+  <section id="screen-join" class="screen screen-centered hidden">
+    <div class="panel-card">
+      <div class="panel-header">
+        <h2>Unirse a una sala</h2>
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+      <p class="panel-desc">Introduce el código de 6 caracteres de la sala y un apodo temporal para esta sesión.</p>
+      <form id="form-join-room" novalidate>
+        <label class="field-label" for="input-join-code">Código de la sala</label>
+        <input id="input-join-code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Ej. CRT28K" required>
+
+        <label class="field-label" for="input-join-nick">Apodo temporal</label>
+        <input id="input-join-nick" type="text" maxlength="16" autocomplete="off" placeholder="Ej. Fernando28" required>
+
+        <p id="join-error" class="form-error hidden" role="alert"></p>
+        <div class="panel-actions">
+          <button type="button" class="btn btn-ghost" data-back-home>Volver</button>
+          <button type="submit" id="btn-submit-join" class="btn btn-primary">Entrar en la sala</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 4. SALA DE ESPERA (LOBBY) -->
+  <section id="screen-lobby" class="screen screen-centered hidden">
+    <div class="panel-card panel-lobby">
+      <div class="panel-header">
+        <h2>Sala de competición</h2>
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+
+      <div class="room-code-banner">
+        <span class="room-code-caption">Código de sala</span>
+        <strong id="lobby-room-code" class="room-code-value">------</strong>
+        <button type="button" id="btn-copy-code" class="btn btn-ghost btn-sm">Copiar código</button>
+      </div>
+
+      <div id="lobby-players-list" class="lobby-slots"></div>
+      <p id="lobby-status-text" class="lobby-status">Esperando jugadores...</p>
+
+      <div class="lobby-rules-hint">
+        <span>1 vuelta de práctica + 2 vueltas oficiales cronometradas · Gana la mejor vuelta válida.</span>
+      </div>
+
+      <div class="panel-actions">
+        <button type="button" id="btn-leave-lobby" class="btn btn-ghost">Salir de la sala</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. CARRERA EN LÍNEA -->
+  <section id="screen-race" class="screen screen-race hidden">
+    <canvas id="race-canvas" class="race-canvas"></canvas>
+
+    <div class="hud-overlay">
+      <div class="hud-top-left">
+        <div class="hud-pill hud-lap" id="hud-lap-label">Vuelta de práctica</div>
+        <div class="hud-pill hud-timer" id="hud-current-time">0:00.000</div>
+        <div class="hud-pill hud-best">Mejor: <strong id="hud-best-time">Sin tiempo</strong></div>
+        <div class="hud-pill hud-pos">Posición: <strong id="hud-position">1.º</strong></div>
+      </div>
+
+      <div class="hud-top-right">
+        <div id="hud-standings-list" class="hud-standings"></div>
+        <div class="hud-controls-bar">
+          <span id="hud-speed" class="hud-speed">0 km/h</span>
+          <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+        </div>
+      </div>
+
+      <div class="hud-center-alerts">
+        <div id="hud-notice" class="hud-notice hidden"></div>
+        <div id="hud-unstable" class="hud-unstable hidden">Conexión inestable</div>
+        <div id="hud-grace-timer" class="hud-grace hidden"></div>
+      </div>
+    </div>
+
+    <div id="race-countdown-overlay" class="countdown-overlay hidden">3</div>
+
+    <!-- Ruletita / joystick direccional 360° (móvil, tableta y portátil) -->
+    <div id="virtual-joystick" class="joystick-wrap hidden" aria-label="Control direccional">
+      <div id="joystick-base" class="joystick-base">
+        <span class="joy-arrow joy-up" aria-hidden="true">▲</span>
+        <span class="joy-arrow joy-right" aria-hidden="true">▶</span>
+        <span class="joy-arrow joy-down" aria-hidden="true">▼</span>
+        <span class="joy-arrow joy-left" aria-hidden="true">◀</span>
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. PODIO PROVISIONAL -->
+  <section id="screen-provisional-podium" class="screen screen-centered hidden">
+    <div class="panel-card panel-podium">
+      <div class="panel-header">
+        <h2>Podio provisional</h2>
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+      <p id="provisional-timer" class="panel-desc">Has terminado tus dos vueltas oficiales. Esperando al resto...</p>
+      <div id="provisional-podium-list" class="podium-list"></div>
+    </div>
+  </section>
+
+  <!-- 7. PODIO DEFINITIVO -->
+  <section id="screen-podium" class="screen screen-centered hidden">
+    <div class="panel-card panel-podium">
+      <div class="panel-header">
+        <h2>Podio final</h2>
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+      <div id="final-podium-list" class="podium-list"></div>
+      <p id="podium-rematch-status" class="rematch-status"></p>
+
+      <div class="daily-podium-box compact">
+        <h3>Podio diario global</h3>
+        <div id="podium-daily-list" class="daily-list"></div>
+      </div>
+
+      <div class="panel-actions podium-actions">
+        <button type="button" id="btn-rematch" class="btn btn-primary">Revancha</button>
+        <button type="button" id="btn-new-room" class="btn btn-secondary">Nueva sala</button>
+        <button type="button" id="btn-podium-home" class="btn btn-ghost">Inicio</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. MODO LOCAL: CONFIGURACIÓN Y PRUEBA DE TECLADO -->
+  <section id="screen-local-setup" class="screen screen-centered hidden">
+    <div class="panel-card panel-wide">
+      <div class="panel-header">
+        <h2>Modo local sin conexión (3 jugadores)</h2>
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+      <p class="panel-desc">Pantalla dividida en 3 columnas para emergencias sin Internet. No actualiza el podio diario.</p>
+
+      <div id="local-resolution-warning" class="form-error hidden" role="alert">
+        La resolución actual es demasiado estrecha para mostrar tres columnas legibles (mínimo recomendado: 980 × 500 px en monitor panorámico).
+      </div>
+
+      <p id="local-rebind-hint" class="local-hint"></p>
+      <div id="local-key-tester-grid" class="local-key-grid"></div>
+      <p id="local-simul-info" class="local-simul-info"></p>
+
+      <div class="panel-actions">
+        <button type="button" id="btn-local-back-home" class="btn btn-ghost">Volver</button>
+        <button type="button" id="btn-local-reset-keys" class="btn btn-ghost">Restablecer teclas</button>
+        <button type="button" id="btn-local-start-race" class="btn btn-primary">¡Empezar carrera local!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. MODO LOCAL: CARRERA 3 COLUMNAS -->
+  <section id="screen-local-race" class="screen screen-local-race hidden">
+    <div class="local-topbar">
+      <span>Modo local · 3 jugadores</span>
+      <span id="local-grace-banner" class="hud-grace hidden"></span>
+      <div class="local-topbar-actions">
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+        <button type="button" id="btn-local-exit-race" class="btn btn-ghost btn-sm">Salir</button>
+      </div>
+    </div>
+
+    <div class="local-columns">
+      <div class="local-col">
+        <canvas id="local-canvas-0" class="local-canvas"></canvas>
+        <div class="local-col-hud">
+          <div class="local-col-head"><span class="st-dot" style="background:#109339"></span> Verde</div>
+          <div id="local-lap-0" class="local-col-lap">Vuelta de práctica</div>
+          <div id="local-timer-0" class="local-col-timer">0:00.000</div>
+          <div class="local-col-best">Mejor: <strong id="local-best-0">Sin tiempo</strong></div>
+          <div id="local-notice-0" class="local-col-notice hidden"></div>
+        </div>
+      </div>
+
+      <div class="local-col">
+        <canvas id="local-canvas-1" class="local-canvas"></canvas>
+        <div class="local-col-hud">
+          <div class="local-col-head"><span class="st-dot" style="background:#1d6fe8"></span> Azul</div>
+          <div id="local-lap-1" class="local-col-lap">Vuelta de práctica</div>
+          <div id="local-timer-1" class="local-col-timer">0:00.000</div>
+          <div class="local-col-best">Mejor: <strong id="local-best-1">Sin tiempo</strong></div>
+          <div id="local-notice-1" class="local-col-notice hidden"></div>
+        </div>
+      </div>
+
+      <div class="local-col">
+        <canvas id="local-canvas-2" class="local-canvas"></canvas>
+        <div class="local-col-hud">
+          <div class="local-col-head"><span class="st-dot" style="background:#dc2626"></span> Rojo</div>
+          <div id="local-lap-2" class="local-col-lap">Vuelta de práctica</div>
+          <div id="local-timer-2" class="local-col-timer">0:00.000</div>
+          <div class="local-col-best">Mejor: <strong id="local-best-2">Sin tiempo</strong></div>
+          <div id="local-notice-2" class="local-col-notice hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="local-countdown-overlay" class="countdown-overlay hidden">3</div>
+  </section>
+
+  <!-- 10. MODO LOCAL: PODIO -->
+  <section id="screen-local-podium" class="screen screen-centered hidden">
+    <div class="panel-card panel-podium">
+      <div class="panel-header">
+        <h2>Podio local</h2>
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+      <div id="local-podium-list" class="podium-list"></div>
+      <div class="panel-actions podium-actions">
+        <button type="button" id="btn-local-rematch" class="btn btn-primary">Revancha local</button>
+        <button type="button" id="btn-local-podium-home" class="btn btn-ghost">Volver al inicio</button>
+      </div>
+    </div>
+  </section>
+
+  <script defer src="js/ui/validation.js?v=5"></script>
+  <script defer src="js/audio/sound-engine.js?v=5"></script>
+  <script defer src="js/engine/track.js?v=5"></script>
+  <script defer src="js/engine/physics.js?v=5"></script>
+  <script defer src="js/engine/ghost.js?v=5"></script>
+  <script defer src="js/engine/race-session.js?v=5"></script>
+  <script defer src="js/engine/car-sprites.js?v=5"></script>
+  <script defer src="js/engine/renderer.js?v=5"></script>
+  <script defer src="js/net/ws-client.js?v=5"></script>
+  <script defer src="js/ui/controls.js?v=5"></script>
+  <script defer src="js/ui/hud.js?v=5"></script>
+  <script defer src="js/ui/local-mode.js?v=5"></script>
+  <script defer src="js/main.js?v=5"></script>
+</body>
+</html>
