@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#109339">
+  <title>Córdoba Racing Team Challenge</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="assets/images/logo-crt.png">
+  <link rel="stylesheet" href="css/styles.css?v=7">
+</head>
+<body>
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Aviso obligatorio de orientación horizontal en móviles y tabletas -->
+  <div id="orientation-lock-overlay" class="orientation-overlay hidden" role="dialog" aria-live="polite">
+    <div class="orientation-card">
+      <div class="rotate-icon" aria-hidden="true">📱↻</div>
+      <h2>Gira tu dispositivo</h2>
+      <p>Para jugar a <strong>Córdoba Racing Team Challenge</strong> coloca el móvil o la tableta en orientación horizontal.</p>
+    </div>
+  </div>
+
+  <!-- 1. PANTALLA INICIAL -->
+  <main id="screen-home" class="screen screen-home">
+    <div class="home-card">
+      <div class="home-topbar">
+        <button type="button" class="btn btn-sound" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+
+      <img src="assets/images/logo-crt.png" alt="Logotipo de Córdoba Racing Team - Universidad de Córdoba" class="crt-logo">
+
+      <h1 class="game-title">Córdoba Racing Team Challenge</h1>
+      <p class="game-subtitle">Domina el circuito. Marca el mejor tiempo.</p>
+
+      <div class="home-actions">
+        <button type="button" id="btn-open-create" class="btn btn-primary btn-lg">Crear sala</button>
+        <button type="button" id="btn-open-join" class="btn btn-secondary btn-lg">Unirse a una sala</button>
+      </div>
+
+      <div class="home-extras">
+        <section class="daily-podium-box" aria-labelledby="daily-podium-heading">
+          <div class="daily-header">
+            <h2 id="daily-podium-heading">Podio diario</h2>
+            <span id="daily-podium-date" class="daily-date">Reinicio 00:00 (Europe/Madrid)</span>
+          </div>
+          <div id="home-daily-podium-list" class="daily-list">
+            <p class="daily-empty">Cargando tiempos de hoy...</p>
+          </div>
+        </section>
+
+        <div class="home-sub-actions">
+          <button type="button" id="btn-open-leaderboards" class="btn btn-ghost">Circuitos y clasificaciones</button>
+          <button type="button" id="btn-open-stats" class="btn btn-ghost">Estadísticas</button>
+        </div>
+
+        <div class="local-entry-box">
+          <button type="button" id="btn-open-local" class="btn btn-ghost btn-block">
+            Modo local sin conexión (3 jugadores en un ordenador)
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 2. CREAR SALA -->
+  <section id="screen-create" class="screen screen-centered hidden">
+    <div class="panel-card panel-medium">
+      <div class="panel-header">
+        <h2>Crear sala</h2>
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+      <p class="panel-desc">Se generará un código corto único para 3 jugadores. Tú conducirás el primer monoplaza (Verde CRT).</p>
+      <form id="form-create-room" novalidate>
+        <label class="field-label" for="input-create-nick">Apodo temporal</label>
+        <input id="input-create-nick" type="text" maxlength="16" autocomplete="off" placeholder="Ej. PilotoUCO" required>
+
+        <label class="field-label">Modo de juego</label>
+        <div class="mode-toggle" id="create-mode-toggle">
+          <button type="button" class="mode-option is-selected" data-create-mode="single">
+            <strong>Carrera única</strong>
+            <span>1 circuito a elegir</span>
+          </button>
+          <button type="button" class="mode-option" data-create-mode="championship">
+            <strong>Campeonato</strong>
+            <span>4 circuitos · 25 / 18 / 15 pts</span>
+          </button>
+        </div>
+
+        <div id="create-circuit-section">
+          <label class="field-label">Selecciona circuito</label>
+          <div id="create-circuit-grid" class="circuit-select-grid"></div>
+        </div>
+
+        <div id="create-championship-preview" class="championship-order-box hidden">
+          <strong>Orden del campeonato:</strong>
+          <span>1. Montmeló → 2. Red Bull Ring → 3. Mónaco → 4. Spa-Francorchamps</span>
+        </div>
+
+        <p id="create-error" class="form-error hidden" role="alert"></p>
+        <div class="panel-actions">
+          <button type="button" class="btn btn-ghost" data-back-home>Volver</button>
+          <button type="button" id="btn-create-customize" class="btn btn-accent">Personalizar coche</button>
+          <button type="submit" id="btn-submit-create" class="btn btn-primary">Generar sala y entrar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 3. UNIRSE A SALA -->
+  <section id="screen-join" class="screen screen-centered hidden">
+    <div class="panel-card">
+      <div class="panel-header">
+        <h2>Unirse a una sala</h2>
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+      <p class="panel-desc">Introduce el código de 6 caracteres de la sala y un apodo temporal para esta sesión.</p>
+      <form id="form-join-room" novalidate>
+        <label class="field-label" for="input-join-code">Código de la sala</label>
+        <input id="input-join-code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Ej. CRT28K" required>
+
+        <label class="field-label" for="input-join-nick">Apodo temporal</label>
+        <input id="input-join-nick" type="text" maxlength="16" autocomplete="off" placeholder="Ej. Fernando28" required>
+
+        <p id="join-error" class="form-error hidden" role="alert"></p>
+        <div class="panel-actions">
+          <button type="button" class="btn btn-ghost" data-back-home>Volver</button>
+          <button type="button" id="btn-join-customize" class="btn btn-accent">Personalizar coche</button>
+          <button type="submit" id="btn-submit-join" class="btn btn-primary">Entrar en la sala</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 4. SALA DE ESPERA (LOBBY) -->
+  <section id="screen-lobby" class="screen screen-centered hidden">
+    <div class="panel-card panel-lobby">
+      <div class="panel-header">
+        <h2>Sala de competición</h2>
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+
+      <div class="room-code-banner">
+        <span class="room-code-caption">Código de sala</span>
+        <strong id="lobby-room-code" class="room-code-value">------</strong>
+        <button type="button" id="btn-copy-code" class="btn btn-ghost btn-sm">Copiar código</button>
+      </div>
+
+      <div id="lobby-circuit-banner" class="lobby-circuit-banner"></div>
+
+      <div id="lobby-players-list" class="lobby-slots"></div>
+      <p id="lobby-status-text" class="lobby-status">Esperando jugadores...</p>
+
+      <div class="lobby-rules-hint">
+        <span>1 vuelta de práctica + 2 vueltas oficiales cronometradas · Gana la mejor vuelta válida.</span>
+      </div>
+
+      <div class="panel-actions">
+        <button type="button" id="btn-lobby-customize" class="btn btn-accent">Personalizar coche</button>
+        <button type="button" id="btn-leave-lobby" class="btn btn-ghost">Salir de la sala</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. CARRERA EN LÍNEA -->
+  <section id="screen-race" class="screen screen-race hidden">
+    <canvas id="race-canvas" class="race-canvas"></canvas>
+
+    <div class="hud-overlay">
+      <div class="hud-top-left">
+        <div class="hud-pill hud-circuit" id="hud-circuit-label">Montmeló</div>
+        <div class="hud-pill hud-lap" id="hud-lap-label">Vuelta de práctica</div>
+        <div class="hud-pill hud-timer" id="hud-current-time">0:00.000</div>
+        <div class="hud-pill hud-best">Mejor: <strong id="hud-best-time">Sin tiempo</strong></div>
+        <div class="hud-pill hud-pos">Posición: <strong id="hud-position">1.º</strong></div>
+      </div>
+
+      <div class="hud-top-right">
+        <div id="hud-standings-list" class="hud-standings"></div>
+        <div class="hud-controls-bar">
+          <span id="hud-speed" class="hud-speed">0 km/h</span>
+          <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+        </div>
+      </div>
+
+      <div class="hud-center-alerts">
+        <div id="hud-notice" class="hud-notice hidden"></div>
+        <div id="hud-unstable" class="hud-unstable hidden">Conexión inestable</div>
+        <div id="hud-grace-timer" class="hud-grace hidden"></div>
+      </div>
+    </div>
+
+    <div id="race-countdown-overlay" class="countdown-overlay hidden">3</div>
+
+    <!-- Ruletita / joystick direccional 360° (móvil, tableta y portátil) -->
+    <div id="virtual-joystick" class="joystick-wrap hidden" aria-label="Control direccional">
+      <div id="joystick-base" class="joystick-base">
+        <span class="joy-arrow joy-up" aria-hidden="true">▲</span>
+        <span class="joy-arrow joy-right" aria-hidden="true">▶</span>
+        <span class="joy-arrow joy-down" aria-hidden="true">▼</span>
+        <span class="joy-arrow joy-left" aria-hidden="true">◀</span>
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. PODIO PROVISIONAL -->
+  <section id="screen-provisional-podium" class="screen screen-centered hidden">
+    <div class="panel-card panel-podium">
+      <div class="panel-header">
+        <h2>Podio provisional</h2>
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+      <p id="provisional-timer" class="panel-desc">Has terminado tus dos vueltas oficiales. Esperando al resto...</p>
+      <div id="provisional-podium-list" class="podium-list"></div>
+    </div>
+  </section>
+
+  <!-- 7. PODIO DEFINITIVO (CARRERA Y CAMPEONATO) -->
+  <section id="screen-podium" class="screen screen-centered hidden">
+    <div class="panel-card panel-medium panel-podium">
+      <div class="panel-header">
+        <h2 id="podium-title">Podio final</h2>
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+      <p id="podium-circuit-subtitle" class="panel-desc"></p>
+
+      <div id="final-podium-list" class="podium-list"></div>
+
+      <!-- Bloque exclusivo de Campeonato (puntos acumulados y podio absoluto) -->
+      <div id="podium-championship-box" class="championship-box hidden">
+        <h3 id="podium-championship-heading">Clasificación general del campeonato</h3>
+        <div id="podium-championship-standings" class="podium-list"></div>
+        <div id="podium-championship-rounds" class="championship-rounds-summary"></div>
+      </div>
+
+      <p id="podium-rematch-status" class="rematch-status"></p>
+
+      <!-- Cambio de circuito sin abandonar la sala -->
+      <div id="podium-change-circuit-box" class="change-circuit-box">
+        <label class="field-label" for="podium-circuit-select">Cambiar circuito sin salir de la sala</label>
+        <div class="change-circuit-row">
+          <select id="podium-circuit-select" class="select-input">
+            <option value="montmelo">Montmeló (Barcelona-Catalunya)</option>
+            <option value="redbullring">Red Bull Ring (Austria)</option>
+            <option value="monaco">Mónaco</option>
+            <option value="spa">Spa-Francorchamps</option>
+          </select>
+          <button type="button" id="btn-change-circuit" class="btn btn-secondary btn-sm">Cambiar circuito</button>
+          <button type="button" id="btn-switch-championship" class="btn btn-accent btn-sm">Iniciar campeonato</button>
+        </div>
+      </div>
+
+      <div class="daily-podium-box compact">
+        <h3 id="podium-daily-heading">Podio diario global</h3>
+        <div id="podium-daily-list" class="daily-list"></div>
+      </div>
+
+      <div class="panel-actions podium-actions">
+        <button type="button" id="btn-podium-customize" class="btn btn-accent">Personalizar coche</button>
+        <button type="button" id="btn-next-championship" class="btn btn-primary hidden">Siguiente circuito</button>
+        <button type="button" id="btn-rematch" class="btn btn-primary">Revancha</button>
+        <button type="button" id="btn-new-room" class="btn btn-secondary">Nueva sala</button>
+        <button type="button" id="btn-podium-home" class="btn btn-ghost">Inicio</button>
+      </div>
+      <p id="podium-customize-locked-hint" class="lobby-rules-hint hidden">La personalización se mantiene fija durante todo el campeonato y podrá cambiarse al terminarlo.</p>
+    </div>
+  </section>
+
+  <!-- 8. CIRCUITOS Y CLASIFICACIONES -->
+  <section id="screen-leaderboards" class="screen screen-centered hidden">
+    <div class="panel-card panel-wide">
+      <div class="panel-header">
+        <h2>Circuitos y clasificaciones</h2>
+        <div class="panel-header-actions">
+          <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-back-home>Volver</button>
+        </div>
+      </div>
+
+      <div class="tabs-bar" id="lb-tabs">
+        <button type="button" class="tab-btn is-active" data-lb-tab="circuits">Circuitos (4)</button>
+        <button type="button" class="tab-btn" data-lb-tab="global">Clasificación global</button>
+        <button type="button" class="tab-btn" data-lb-tab="history">Historial completo</button>
+      </div>
+
+      <div id="lb-tab-circuits" class="lb-panel">
+        <div id="lb-circuits-grid" class="circuits-detail-grid"></div>
+      </div>
+
+      <div id="lb-tab-global" class="lb-panel hidden">
+        <div class="lb-global-grid">
+          <div class="daily-podium-box">
+            <h3>Podio diario global (Hoy)</h3>
+            <div id="lb-daily-global-list" class="daily-list"></div>
+          </div>
+          <div class="daily-podium-box">
+            <h3>Clasificación global histórica</h3>
+            <div id="lb-historical-global-list" class="history-table-wrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="lb-tab-history" class="lb-panel hidden">
+        <div class="history-filter-bar">
+          <label for="lb-history-filter">Filtrar por circuito:</label>
+          <select id="lb-history-filter" class="select-input">
+            <option value="all">Todos los circuitos</option>
+            <option value="montmelo">Montmeló (Barcelona-Catalunya)</option>
+            <option value="redbullring">Red Bull Ring (Austria)</option>
+            <option value="monaco">Mónaco</option>
+            <option value="spa">Spa-Francorchamps</option>
+          </select>
+        </div>
+        <div id="lb-history-table" class="history-table-wrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. ESTADÍSTICAS -->
+  <section id="screen-stats" class="screen screen-centered hidden">
+    <div class="panel-card panel-wide">
+      <div class="panel-header">
+        <h2>Estadísticas</h2>
+        <div class="panel-header-actions">
+          <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-back-home>Volver</button>
+        </div>
+      </div>
+
+      <div id="stats-kpi-grid" class="stats-kpi-grid"></div>
+
+      <h3 class="section-subtitle">Récord absoluto de cada circuito</h3>
+      <div id="stats-records-grid" class="stats-records-grid"></div>
+
+      <h3 class="section-subtitle">Historial de campeonatos</h3>
+      <div id="stats-championships-list" class="stats-championships-list"></div>
+    </div>
+  </section>
+
+  <!-- 10. MODO LOCAL: CONFIGURACIÓN Y PRUEBA DE TECLADO -->
+  <section id="screen-local-setup" class="screen screen-centered hidden">
+    <div class="panel-card panel-wide">
+      <div class="panel-header">
+        <h2>Modo local sin conexión (3 jugadores)</h2>
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+      <p class="panel-desc">Pantalla dividida en 3 columnas para emergencias sin Internet. No actualiza el podio diario.</p>
+
+      <div id="local-resolution-warning" class="form-error hidden" role="alert">
+        La resolución actual es demasiado estrecha para mostrar tres columnas legibles (mínimo recomendado: 980 × 500 px en monitor panorámico).
+      </div>
+
+      <div class="local-mode-config">
+        <div class="local-config-item">
+          <label for="local-mode-select">Modo:</label>
+          <select id="local-mode-select" class="select-input">
+            <option value="single">Carrera única</option>
+            <option value="championship">Campeonato (4 circuitos)</option>
+          </select>
+        </div>
+        <div class="local-config-item" id="local-circuit-select-wrap">
+          <label for="local-circuit-select">Circuito:</label>
+          <select id="local-circuit-select" class="select-input">
+            <option value="montmelo">Montmeló (Barcelona-Catalunya)</option>
+            <option value="redbullring">Red Bull Ring (Austria)</option>
+            <option value="monaco">Mónaco</option>
+            <option value="spa">Spa-Francorchamps</option>
+          </select>
+        </div>
+      </div>
+
+      <p id="local-rebind-hint" class="local-hint"></p>
+      <div id="local-key-tester-grid" class="local-key-grid"></div>
+      <p id="local-simul-info" class="local-simul-info"></p>
+
+      <div class="panel-actions">
+        <button type="button" id="btn-local-back-home" class="btn btn-ghost">Volver</button>
+        <button type="button" id="btn-local-reset-keys" class="btn btn-ghost">Restablecer teclas</button>
+        <button type="button" id="btn-local-start-race" class="btn btn-primary">¡Empezar carrera local!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. MODO LOCAL: CARRERA 3 COLUMNAS -->
+  <section id="screen-local-race" class="screen screen-local-race hidden">
+    <div class="local-topbar">
+      <span id="local-race-title">Modo local · 3 jugadores</span>
+      <span id="local-grace-banner" class="hud-grace hidden"></span>
+      <div class="local-topbar-actions">
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+        <button type="button" id="btn-local-exit-race" class="btn btn-ghost btn-sm">Salir</button>
+      </div>
+    </div>
+
+    <div class="local-columns">
+      <div class="local-col">
+        <canvas id="local-canvas-0" class="local-canvas"></canvas>
+        <div class="local-col-hud">
+          <div class="local-col-head"><span class="st-dot" style="background:#109339"></span> Verde</div>
+          <div id="local-lap-0" class="local-col-lap">Vuelta de práctica</div>
+          <div id="local-timer-0" class="local-col-timer">0:00.000</div>
+          <div class="local-col-best">Mejor: <strong id="local-best-0">Sin tiempo</strong></div>
+          <div id="local-notice-0" class="local-col-notice hidden"></div>
+        </div>
+      </div>
+
+      <div class="local-col">
+        <canvas id="local-canvas-1" class="local-canvas"></canvas>
+        <div class="local-col-hud">
+          <div class="local-col-head"><span class="st-dot" style="background:#1d6fe8"></span> Azul</div>
+          <div id="local-lap-1" class="local-col-lap">Vuelta de práctica</div>
+          <div id="local-timer-1" class="local-col-timer">0:00.000</div>
+          <div class="local-col-best">Mejor: <strong id="local-best-1">Sin tiempo</strong></div>
+          <div id="local-notice-1" class="local-col-notice hidden"></div>
+        </div>
+      </div>
+
+      <div class="local-col">
+        <canvas id="local-canvas-2" class="local-canvas"></canvas>
+        <div class="local-col-hud">
+          <div class="local-col-head"><span class="st-dot" style="background:#dc2626"></span> Rojo</div>
+          <div id="local-lap-2" class="local-col-lap">Vuelta de práctica</div>
+          <div id="local-timer-2" class="local-col-timer">0:00.000</div>
+          <div class="local-col-best">Mejor: <strong id="local-best-2">Sin tiempo</strong></div>
+          <div id="local-notice-2" class="local-col-notice hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="local-countdown-overlay" class="countdown-overlay hidden">3</div>
+  </section>
+
+  <!-- 12. MODO LOCAL: PODIO -->
+  <section id="screen-local-podium" class="screen screen-centered hidden">
+    <div class="panel-card panel-medium panel-podium">
+      <div class="panel-header">
+        <h2 id="local-podium-title">Podio local</h2>
+        <button type="button" class="btn btn-sound btn-sm" data-sound-toggle aria-pressed="false">Sonido: Activado</button>
+      </div>
+      <p id="local-podium-subtitle" class="panel-desc"></p>
+      <div id="local-podium-list" class="podium-list"></div>
+      <div id="local-championship-box" class="championship-box hidden">
+        <h3 id="local-championship-heading">Clasificación del campeonato local</h3>
+        <div id="local-championship-standings" class="podium-list"></div>
+      </div>
+      <div class="panel-actions podium-actions">
+        <button type="button" id="btn-local-next-race" class="btn btn-primary hidden">Siguiente circuito</button>
+        <button type="button" id="btn-local-rematch" class="btn btn-primary">Revancha local</button>
+        <button type="button" id="btn-local-change-setup" class="btn btn-secondary">Cambiar circuito / Personalizar</button>
+        <button type="button" id="btn-local-podium-home" class="btn btn-ghost">Volver al inicio</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL GARAJE 2D: PERSONALIZACIÓN VISUAL DEL MONOPLAZA -->
+  <div id="modal-garage" class="garage-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="garage-title">
+    <div class="garage-card">
+      <div class="panel-header">
+        <h2 id="garage-title">Garaje · Personalizar coche</h2>
+        <button type="button" id="btn-garage-cancel" class="btn btn-ghost btn-sm">Cerrar</button>
+      </div>
+
+      <div class="garage-layout">
+        <div class="garage-preview-pane">
+          <canvas id="garage-preview-canvas" width="460" height="270" class="garage-canvas"></canvas>
+          <p class="garage-perf-note">Cambios 100 % visuales: todos los monoplazas mantienen exactamente las mismas prestaciones.</p>
+          <p id="garage-error" class="form-error hidden" role="alert"></p>
+        </div>
+
+        <div class="garage-controls-pane">
+          <div class="garage-group">
+            <label class="field-label">Color principal</label>
+            <div id="garage-color-presets" class="swatch-grid"></div>
+            <div class="garage-color-custom-row">
+              <label for="garage-color-picker">Selector libre:</label>
+              <input id="garage-color-picker" type="color" value="#109339" class="color-picker-input">
+            </div>
+          </div>
+
+          <div class="garage-group">
+            <label class="field-label" for="garage-number-input">Dorsal (1 – 999)</label>
+            <div class="garage-number-row">
+              <input id="garage-number-input" type="number" min="1" max="999" value="228" class="number-input">
+              <button type="button" id="btn-garage-random-num" class="btn btn-ghost btn-sm">Aleatorio</button>
+            </div>
+          </div>
+
+          <div class="garage-group">
+            <label class="field-label">Pegatinas y diseño</label>
+            <div id="garage-liveries" class="garage-chips"></div>
+          </div>
+
+          <div class="garage-group">
+            <label class="field-label">Casco del piloto</label>
+            <div id="garage-helmets" class="garage-chips"></div>
+          </div>
+
+          <div class="garage-group">
+            <label class="field-label">Efecto visual ligero</label>
+            <div id="garage-effects" class="garage-chips"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-actions">
+        <button type="button" id="btn-garage-apply" class="btn btn-primary">Aplicar al monoplaza</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="js/ui/validation.js?v=7"></script>
+  <script defer src="js/audio/sound-engine.js?v=7"></script>
+  <script defer src="js/engine/track.js?v=7"></script>
+  <script defer src="js/engine/physics.js?v=7"></script>
+  <script defer src="js/engine/ghost.js?v=7"></script>
+  <script defer src="js/engine/race-session.js?v=7"></script>
+  <script defer src="js/engine/car-sprites.js?v=7"></script>
+  <script defer src="js/engine/renderer.js?v=7"></script>
+  <script defer src="js/net/ws-client.js?v=7"></script>
+  <script defer src="js/ui/controls.js?v=7"></script>
+  <script defer src="js/ui/hud.js?v=7"></script>
+  <script defer src="js/ui/garage.js?v=7"></script>
+  <script defer src="js/ui/local-mode.js?v=7"></script>
+  <script defer src="js/main.js?v=7"></script>
+</body>
+</html>
