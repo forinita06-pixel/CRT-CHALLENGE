@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: cordoba-racing-team-challenge
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: TZ
+        value: Europe/Madrid
+      - key: STORAGE_BACKEND
+        value: sqlite
+      - key: DB_PATH
+        value: /app/data/crt_challenge.db
+      - key: TRUST_PROXY
+        value: "true"

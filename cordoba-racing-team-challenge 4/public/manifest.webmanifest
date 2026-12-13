@@ -1,0 +1,17 @@
+{
+  "name": "Córdoba Racing Team Challenge",
+  "short_name": "CRT Challenge",
+  "description": "Domina el circuito. Marca el mejor tiempo.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0b1117",
+  "theme_color": "#109339",
+  "icons": [
+    {
+      "src": "assets/images/logo-crt.png",
+      "sizes": "1920x480",
+      "type": "image/png"
+    }
+  ]
+}
